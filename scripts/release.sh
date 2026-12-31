@@ -1,14 +1,20 @@
 #!/bin/zsh
 set -euo pipefail
+umask 022
 TASK_ROOT="${0:A:h:h}"
-TASK_VERSION="${1:-1.0.0-preview.3}"
-TASK_BUILD_NUMBER="${2:-3}"
+TASK_VERSION="${1:-1.1.0}"
+TASK_BUILD_NUMBER="${2:-6}"
 cd "$TASK_ROOT"
+if [[ ! "$TASK_VERSION" =~ '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$' ]]; then
+    print -u2 "版本号格式无效。"
+    exit 1
+fi
+TASK_INTEL_BUILD="${ZHIJIAN_INTEL_BUILD:-.build-intel}"
 "$TASK_ROOT/scripts/build.sh" "${TASK_VERSION%%-*}" "$TASK_BUILD_NUMBER"
 TASK_NATIVE_BIN="$(swift build -c release --show-bin-path)"
-swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path .build-intel --product ZhijianApp
-swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path .build-intel --product zhijian
-TASK_INTEL_BIN="$(swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path .build-intel --show-bin-path)"
+swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path "$TASK_INTEL_BUILD" --product ZhijianApp
+swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path "$TASK_INTEL_BUILD" --product zhijian
+TASK_INTEL_BIN="$(swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path "$TASK_INTEL_BUILD" --show-bin-path)"
 TASK_APP="$TASK_ROOT/build/知间.app"
 for TASK_PRODUCT in ZhijianApp zhijian; do
     lipo -create "$TASK_NATIVE_BIN/$TASK_PRODUCT" "$TASK_INTEL_BIN/$TASK_PRODUCT" -output "$TASK_APP/Contents/MacOS/$TASK_PRODUCT"
@@ -28,4 +34,4 @@ hdiutil create -volname "知间 $TASK_VERSION" -srcfolder "$TASK_STAGE" -ov -for
 hdiutil verify "$TASK_ROOT/dist/$TASK_ARCHIVE.dmg"
 cd "$TASK_ROOT/dist"
 shasum -a 256 "$TASK_ARCHIVE.dmg" "$TASK_ARCHIVE.zip" > SHA256SUMS.txt
-print "通用预览版已生成：$TASK_ROOT/dist"
+print "通用版已生成：$TASK_ROOT/dist"

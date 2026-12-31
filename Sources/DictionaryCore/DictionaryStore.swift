@@ -120,6 +120,54 @@ public final class DictionaryStore: @unchecked Sendable {
         }
     }
 
+    /// Draw IDs first. Even very large entries are decoded only for the visible cards.
+    public func desktopBatch(deck: DesktopDeck, count: Int, retaining: Bool = false,
+                             now: Date = Date()) throws -> (deck: DesktopDeck, entries: [Entry]) {
+        guard DesktopDeck.counts.contains(count) else { throw LibraryError.invalid("每批可展示 2–6 个词条。") }
+        return try locked { try db.readTransaction {
+            let recent = try LibraryJSON.string(deck.recentIDs)
+            let active = "FROM entries WHERE deleted_at IS NULL AND due_at <= ?"
+            let args: [SQLValue] = [.double(now.timeIntervalSince1970), .text(recent)]
+            let known = try db.rows("SELECT id \(active) AND id IN (SELECT value FROM json_each(?))", args)
+                .compactMap { $0["id"] }
+            func draw(_ condition: String) throws -> [String] {
+                try db.rows("""
+                    SELECT id \(active) AND id NOT IN (SELECT value FROM json_each(?))
+                    AND \(condition) ORDER BY random() LIMIT ?
+                    """, args + [.int(count)]).compactMap { $0["id"] }
+            }
+            var next = deck
+            let needsFill = !retaining || deck.current.filter(Set(known).contains).count < count
+            try next.select(count: count, retaining: retaining, eligible: Set(known),
+                            new: needsFill ? draw("mastery = 'new'") : [],
+                            due: needsFill ? draw("mastery <> 'new'") : [], now: now)
+            return (next, try next.current.map { try entry(id: $0) })
+        } }
+    }
+
+    /// Match titles, English names and aliases in either direction. Full text
+    /// search can miss short abbreviations and returns incidental mentions.
+    public func assess(_ proposal: EntryProposal) throws -> EntryAssessment {
+        let entry = proposal.entry
+        let names = Set(([entry.title, entry.english] + entry.aliases)
+            .map(EntryAssessment.key).filter { !$0.isEmpty })
+        var matches: [EntryAssessment.Match] = []
+        try locked {
+            try db.forEachRow("""
+                SELECT id,title,english,deleted_at,json_extract(payload,'$.content.aliases') AS aliases
+                FROM entries ORDER BY deleted_at IS NOT NULL, title_key
+                """) { row in
+                guard matches.count < 12, let id = row["id"], let title = row["title"] else { return }
+                let data = Data((row["aliases"] ?? "[]").utf8)
+                let aliases = try JSONDecoder().decode([String].self, from: data)
+                if ([title, row["english"] ?? ""] + aliases).contains(where: { names.contains(EntryAssessment.key($0)) }) {
+                    matches.append(.init(id: id, title: title, inTrash: row["deleted_at"] != nil))
+                }
+            }
+        }
+        return EntryAssessment.assess(proposal, matches: matches)
+    }
+
     public func entry(id: String) throws -> Entry {
         try locked {
             guard let payload = try db.rows("SELECT payload FROM entries WHERE id=?", [.text(id)]).first?["payload"] else { throw LibraryError.notFound(id) }

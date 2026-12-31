@@ -227,6 +227,10 @@ Use the frontmatter's compact radius vocabulary: a slight curve for path markers
 
 ## Components
 
+### Desktop words
+
+Desktop illustrations live in separate nonactivating AppKit panels. Keep the reading workspace quiet. A desktop batch has two to six independent windows, with a staggered default layout and draggable titles. Six treatments are available individually, mixed or shuffled. The settings preview uses the same SwiftUI views as the panels. New words show their explanation immediately. Returning words offer seven seconds of recall before revealing it, independently of the reader's explicit review flow. Only explicit review ratings change mastery.
+
 ### Buttons
 
 MossButtonStyle uses medium system text (13pt), horizontal padding (17pt), vertical padding (10pt) and the button radius. Only the background opacity changes: enabled at rest (1), enabled while pressed (0.8), disabled (0.4). The on-accent foreground remains unchanged. There is no custom hover treatment or explicit animation in this style.
@@ -244,6 +248,8 @@ Concept rows use horizontal padding (10pt), vertical padding (11pt) and the cont
 ### Progressive Reading
 
 The concept title, optional English name and leading explanation precede the analogy. Technical detail and source context are collapsed on a newly selected entry and use native DisclosureGroup controls. Empty technical detail (including whitespace-only detail and caveats) has no disclosure. The rule beneath technical detail leaves 24pt before the note card. Caveats use note paper, the button radius and callout-inset padding, with a rust heading. Reading text remains selectable. Source links appear only when a stored URL exists; built-in user-note examples identify their unverified source context.
+
+Mathematical text uses the same native `MathText` component in the reader, index summaries, recall answers and history. LaTeXSwiftUI with a bundled MathJax runtime renders inline and display equations asynchronously; ordinary text keeps the native fast path. Equations inherit the surrounding type size and foreground color, with CJK scaling and speech labels. Wide display equations scroll horizontally. Cached SVGs and images are bounded; code spans and currency amounts remain literal. Editing, copying the explanation and export retain the original TeX source.
 
 ### Related-Concept Links
 

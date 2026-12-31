@@ -8,7 +8,7 @@ macOS (native desktop; the skill's mobile/web platform enumeration does not cove
 
 ## Stack
 
-User approved the recommended SwiftUI native macOS application. Swift Package Manager, system SQLite, Foundation and AppKit. No web wrapper, runtime downloads, external packages or API key required.
+User approved the recommended SwiftUI native macOS application. Swift Package Manager, system SQLite, Foundation and AppKit. Mathematical text uses pinned LaTeXSwiftUI/MathJaxSwift packages, with the JavaScript runtime and fonts bundled locally. No web wrapper, runtime downloads or API key required.
 
 ## Users
 

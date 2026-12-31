@@ -1,3 +1,4 @@
+import ReadingText
 import SwiftUI
 import DictionaryCore
 
@@ -119,12 +120,12 @@ private struct ConceptRow:View {
                 }
                 VStack(alignment:.leading,spacing:6) {
                     HStack(alignment:.firstTextBaseline,spacing:5) {
-                        Text(entry.title).font(.system(size:13,weight:selected ? .semibold:.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                        MathText(entry.title, font: .systemFont(ofSize:13,weight:selected ? .semibold:.medium)).lineLimit(2).multilineTextAlignment(.leading)
                         Spacer(minLength:0)
                         if entry.favorite { Image(systemName:"bookmark.fill").font(.system(size:9)).foregroundStyle(Palette.accent) }
                         if entry.mastery == .understood { Image(systemName:"checkmark").font(.system(size:10)).foregroundStyle(Palette.accent) }
                     }
-                    if !concealSummary { Text(entry.summary).font(.system(size:10)).foregroundStyle(Palette.secondary).lineLimit(1) }
+                    if !concealSummary { MathText(entry.summary, font: .systemFont(ofSize:10)).foregroundStyle(Palette.secondary).lineLimit(1) }
                 }
             }.padding(.horizontal,10).padding(.vertical,11).frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
                 .background(selected ? Palette.selection : (hovering ? Palette.paper : Color.clear),in:RoundedRectangle(cornerRadius:7))

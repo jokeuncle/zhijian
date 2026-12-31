@@ -18,6 +18,7 @@ enum LibrarySection: Equatable {
 
 @MainActor
 final class AppModel: ObservableObject {
+    let desktopWords = DesktopWords()
     @Published var section: LibrarySection = .all {
         didSet { if oldValue != section {
             if section == .review || section == .trash { isReadingMode=false }
@@ -142,6 +143,7 @@ final class AppModel: ObservableObject {
             store = opened; version = try await background { try opened.dataVersion() }
             await refreshMetadata()
             let libraryID = try await background { try opened.libraryIdentifier() }
+            desktopWords.start(store: opened, libraryID: libraryID)
             readingPreferences=ReadingWorkspacePreferences(libraryID:libraryID)
             readingState=readingPreferences!.load()
             collectionOrder=readingState.collectionOrder
@@ -290,7 +292,23 @@ final class AppModel: ObservableObject {
         } else { select(id) }
     }
 
-    func refresh() async { await refreshMetadata(); generation += 1; await loadPage(preserveSelection:true) }
+    func openDesktopWord(_ id: String) {
+        section = .all
+        search = ""
+        masteryFilter = nil
+        listTask?.cancel()
+        generation += 1
+        let token = generation
+        readingState.selectedEntries[section.storageKey] = id
+        Task { await loadPage(token: token) }
+    }
+
+    func refresh() async {
+        desktopWords.libraryChanged()
+        await refreshMetadata()
+        generation += 1
+        await loadPage(preserveSelection:true)
+    }
     func refreshMetadata() async {
         guard let store else { return }
         do {

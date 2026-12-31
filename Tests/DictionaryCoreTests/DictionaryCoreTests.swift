@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 import DictionaryCore
 
 // Self-contained behavioral checks run on CLT-only Macs, where XCTest is not shipped.
@@ -22,6 +23,78 @@ private class XCTestCase {
 }
 
 private final class DictionaryCoreTests: XCTestCase {
+    func testDesktopDeck() throws {
+        let store = try DictionaryStore(path: location(), seed: false)
+        XCTAssertEqual(try store.desktopBatch(deck: DesktopDeck(), count: 4).entries.count, 0)
+        XCTAssertThrowsError(try store.desktopBatch(deck: DesktopDeck(), count: 7))
+        _ = try store.importBatch(ImportBatch(entries: (0..<30).map {
+            EntryDraft(id: "word\($0)", title: "词条 \($0)", summary: "解释")
+        }))
+        let deleted = try store.entry(id: "word0")
+        _ = try store.trash(id: deleted.id, expectedRevision: deleted.revision)
+        let scheduled = try store.entry(id: "word1")
+        _ = try store.recordReview(id: scheduled.id, rating: 2, expectedRevision: scheduled.revision)
+        let learning = try store.entry(id: "word2")
+        _ = try store.recordReview(id: learning.id, rating: 0, expectedRevision: learning.revision)
+        let now = Date().addingTimeInterval(601)
+        var first = try store.desktopBatch(deck: DesktopDeck(), count: 4, now: now).deck
+        XCTAssertEqual(first.current.first, learning.id)
+        XCTAssertEqual(first.recall, [learning.id])
+        XCTAssertEqual(Set(first.current).count, 4)
+        let later = now.addingTimeInterval(30 * 60)
+        let second = try store.desktopBatch(deck: first, count: 4, now: later).deck
+        XCTAssertEqual(Set(first.current).isDisjoint(with: second.current), true)
+        let third = try store.desktopBatch(deck: second, count: 4, now: later.addingTimeInterval(1801)).deck
+        XCTAssertEqual(third.recall.count, 1)
+        XCTAssertEqual(third.recall.isSubset(of: first.current), true)
+        let request = first.current.last!
+        first.toggleRequest(request)
+        let saved = try JSONDecoder().decode(DesktopDeck.self, from: JSONEncoder().encode(first))
+        let resumed = try store.desktopBatch(deck: saved, count: 6, retaining: true, now: later).deck
+        XCTAssertEqual(Array(resumed.current.prefix(4)), first.current)
+        XCTAssertEqual(resumed.started, saved.started)
+        XCTAssertEqual(resumed.requested, [request])
+        let next = try store.desktopBatch(deck: resumed, count: 4, now: later).deck
+        XCTAssertEqual(next.current.first, request)
+        XCTAssertEqual(next.requested, [])
+        XCTAssertEqual(next.recall.contains(request), true)
+        XCTAssertEqual(try store.entry(id: request).revision, 1)
+        XCTAssertNil(try store.entry(id: request).lastOpenedAt)
+        let removed = try store.entry(id: request)
+        _ = try store.trash(id: removed.id, expectedRevision: removed.revision)
+        let refreshed = try store.desktopBatch(deck: next, count: 4, retaining: true, now: later).deck
+        XCTAssertEqual(refreshed.current.contains(request), false)
+        XCTAssertEqual(refreshed.current.count, 4)
+        var deck = DesktopDeck()
+        for _ in 0..<20 {
+            let batch = try store.desktopBatch(deck: deck, count: 6, now: later)
+            XCTAssertEqual(Set(batch.deck.current).count, 6)
+            XCTAssertEqual(batch.entries.allSatisfy { $0.deletedAt == nil && $0.nextReviewAt <= later }, true)
+            deck = batch.deck
+        }
+        let miniature = try DictionaryStore(path: location(), seed: false)
+        _ = try miniature.create(EntryDraft(title: "唯一", summary: "解释"))
+        XCTAssertEqual(try miniature.desktopBatch(deck: DesktopDeck(), count: 6).entries.count, 1)
+        let midnight = Calendar.current.startOfDay(for: now.addingTimeInterval(86400))
+        let late = try miniature.desktopBatch(deck: DesktopDeck(), count: 2, now: midnight.addingTimeInterval(-120)).deck
+        XCTAssertEqual(late.deadline(minutes: 30), midnight)
+        XCTAssertEqual(late.deadline(minutes: 1), midnight.addingTimeInterval(-60))
+    }
+
+    func testDesktopLayout() {
+        for (width, height) in [(1440, 820), (1024, 650), (820, 1120), (1280, 740), (3440, 1300)] {
+            let screen = CGRect(x: -width, y: 75, width: width, height: height)
+            for count in DesktopDeck.counts {
+                let frames = DesktopLayout.frames(in: screen, count: count)
+                XCTAssertEqual(frames.count, count)
+                for (index, frame) in frames.enumerated() {
+                    XCTAssertEqual(screen.contains(frame), true)
+                    XCTAssertEqual(frames.prefix(index).contains(where: { $0.intersects(frame) }), false)
+                }
+            }
+        }
+    }
+
     func testStreamingArchiveFiles() throws {
         let path=location(), store=try DictionaryStore(path:path,seed:false)
         let text=String(repeating:"中文 🧠 \\\" { } [ ] \\n\n",count:8000)
@@ -289,6 +362,8 @@ private final class DictionaryCoreTests: XCTestCase {
 
 private let suite = DictionaryCoreTests()
 let checks: [(String, () throws -> Void)] = [
+    ("Desktop batches, spaced recall, restarts, exclusions and no automatic reviews", suite.testDesktopDeck),
+    ("Scattered desktop layouts, negative screen origins and compact displays", suite.testDesktopLayout),
     ("Streaming archives, legacy files, buffer boundaries, preview and rollback",suite.testStreamingArchiveFiles),
     ("Portable reading state, restart, sorting and library isolation",suite.testReadingStateIsolationSortingAndRestart),
     ("Anchored pagination respects collection, search, filters and deletion",suite.testAnchoredPaginationRespectsFiltersAndMissingEntries),

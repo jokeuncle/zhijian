@@ -1,9 +1,12 @@
 .build/
 .build-intel/
 build/
-dist/
+/dist/
 .DS_Store
 .swiftpm/
 *.sqlite*
 .impeccable/review/
 .codebase-memory/
+
+# Private dictionary review reports
+/reports/*.pdf

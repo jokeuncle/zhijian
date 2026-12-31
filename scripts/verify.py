@@ -74,6 +74,24 @@ with tempfile.TemporaryDirectory(prefix="zhijian-verify-") as folder:
         assert not reply.get("isError"),reply
         return json.loads(reply["content"][0]["text"])
     assert call("search_entries",{"query":"传送带"})["total"]==1
+    assert next(t for t in tools if t["name"]=="assess_entry")["annotations"]["readOnlyHint"]
+    proposal = {
+        "entry":{"title":"幂等性","summary":"相同操作重复执行，预期效果和执行一次相同。",
+                 "details":"同一订单的扣款请求重发，按订单号去重后只扣一次。","sourceTitle":"支付重试示例"},
+        "trigger":"decision","useCase":"判断付款超时后能否安全重试","grounded":True
+    }
+    before=cli("stats")
+    assert cli("assess","--json","-",payload=proposal)["verdict"]=="candidate"
+    assert call("assess_entry",proposal)["verdict"]=="candidate"
+    assert call("assess_entry",dict(proposal,trigger="mention"))["verdict"]=="skip"
+    assert call("assess_entry",dict(proposal,grounded=False))["verdict"]=="hold"
+    weak=dict(proposal,entry={"title":"过拟合","summary":"过拟合"})
+    assert len(call("assess_entry",weak)["issues"])>=3
+    duplicate=dict(proposal,entry=dict(proposal["entry"],aliases=["RESIDUAL  Stream"]))
+    matches=call("assess_entry",duplicate)
+    assert matches["verdict"]=="checkExisting" and matches["matches"][0]["id"]==eid
+    assert cli("stats")==before
+    print("PASS read-only screening, use cases, evidence, missing examples and alias matching")
     agent=call("create_entry",{"entry":{"title":"Agent 新增","summary":"经由 MCP 写入"}})
     assert cli("get",agent["id"])["content"]["summary"]=="经由 MCP 写入"
     updated=call("update_entry",{"id":agent["id"],"expected_revision":1,"patch":{"summary":"MCP 更新后的解释"}})
@@ -81,6 +99,8 @@ with tempfile.TemporaryDirectory(prefix="zhijian-verify-") as folder:
     stale=request("tools/call",{"name":"delete_entry","arguments":{"id":agent["id"],"expected_revision":1}})
     assert stale["result"]["isError"]
     deleted=call("delete_entry",{"id":agent["id"],"expected_revision":2})
+    trashed=dict(proposal,entry=dict(proposal["entry"],title="Agent 新增"))
+    assert call("assess_entry",trashed)["matches"][0]["inTrash"]
     call("restore_entry",{"id":agent["id"],"expected_revision":3})
     call("review_entry",{"id":agent["id"],"expected_revision":4,"rating":1})
     assert call("get_history",{"id":agent["id"]})[0]["actor"]=="mcp"

@@ -1,3 +1,4 @@
+import ReadingText
 import SwiftUI
 import DictionaryCore
 
@@ -14,15 +15,15 @@ struct ReviewView:View {
                 }.foregroundStyle(Palette.secondary).padding(.bottom,45)
                 if let entry=model.selectedEntry {
                     Text("试着，用自己的话说说。").font(.custom("Songti SC",size:25)).padding(.bottom,35)
-                    Text(entry.title).font(Palette.title).padding(.bottom,10)
-                    Text(entry.content.english).font(.system(size:14)).foregroundStyle(Palette.secondary).padding(.bottom,30)
+                    MathText(entry.title, font: NSFont(name:"Songti SC",size:36) ?? .systemFont(ofSize:36)).padding(.bottom,10)
+                    MathText(entry.content.english, font: .systemFont(ofSize:14)).foregroundStyle(Palette.secondary).padding(.bottom,30)
                     if !entry.content.sourceTitle.isEmpty { Label(entry.content.sourceTitle,systemImage:"text.book.closed").font(.system(size:11)).foregroundStyle(Palette.secondary).padding(.bottom,30) }
                     Divider().overlay(Palette.rule).padding(.bottom,30)
                     if revealed {
-                        Text(entry.summary).font(.custom("Songti SC",size:24)).lineSpacing(8).foregroundStyle(Palette.accent).padding(.bottom,24)
-                        Text(entry.content.analogy).readingText().padding(.bottom,25)
+                        MathText(entry.summary, font: NSFont(name:"Songti SC",size:24) ?? .systemFont(ofSize:24)).lineSpacing(8).foregroundStyle(Palette.accent).padding(.bottom,24)
+                        MathText(entry.content.analogy).readingText().padding(.bottom,25)
                         if !entry.content.personalNote.isEmpty {
-                            VStack(alignment:.leading,spacing:10) { SectionTitle(title:"你上次的理解",symbol:"pencil.line"); Text(entry.content.personalNote).readingText() }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Palette.note,in:RoundedRectangle(cornerRadius:9)).padding(.bottom,28)
+                            VStack(alignment:.leading,spacing:10) { SectionTitle(title:"你上次的理解",symbol:"pencil.line"); MathText(entry.content.personalNote).readingText() }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Palette.note,in:RoundedRectangle(cornerRadius:9)).padding(.bottom,28)
                         }
                         Text("现在，你理解到哪一步？").font(.system(size:12)).foregroundStyle(Palette.secondary).padding(.bottom,14)
                         HStack(spacing:10) {

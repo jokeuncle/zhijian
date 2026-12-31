@@ -15,6 +15,14 @@ struct SidebarView: View {
             nav("最近读过",symbol:"clock",section:.recent)
             nav("值得再读",symbol:"bookmark",section:.favorites)
             nav("温故知新",symbol:"leaf",section:.review)
+            Button(action: model.desktopWords.showSettings) {
+                HStack(spacing: 10) {
+                    Image(systemName: "rectangle.stack").font(.system(size: 14)).frame(width: 17)
+                    Text("桌面拾词").font(.system(size: 13))
+                    Spacer()
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 11)).foregroundStyle(Palette.secondary)
+                }.padding(10).contentShape(Rectangle())
+            }.buttonStyle(.plain).pointingHandCursor().help("设置桌面词笺  ⇧⌘K")
 
             HStack {
                 Text("文章阅读集").font(.system(size:11,weight:.medium)).foregroundStyle(Palette.secondary)

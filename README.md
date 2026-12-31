@@ -6,7 +6,7 @@
 
 ## 打开应用
 
-从 [官网下载](https://harnessloom.com/zhijian/) 或 [GitHub Release](https://github.com/jokeuncle/zhijian/releases) 获取通用 DMG。预览版尚未经过 Apple 公证，首次打开步骤见 [安装说明](docs/INSTALL.zh-CN.txt)。下载后不需要开发环境。
+从 [官网下载](https://harnessloom.com/zhijian/) 或 [GitHub Release](https://github.com/jokeuncle/zhijian/releases) 获取通用 DMG。1.1.0 采用本地签名，尚未经过 Apple 公证，首次打开步骤见 [安装说明](docs/INSTALL.zh-CN.txt)。下载后不需要开发环境。
 
 开发者构建产物在 `build/知间.app`，双击即可打开，也可以运行：
 
@@ -18,6 +18,13 @@ scripts/run.sh
 
 ## 日常使用
 
+![桌面拾词的六种样式和混搭设置](reports/桌面拾词-设置预览.png)
+
+词条正文支持行内和独立公式。公式在本机排版，普通价格、代码和无法解析的内容按原文显示。
+
+- 在侧栏选「桌面拾词」或按 ⌘⇧K。默认每 30 分钟展示 4 条，15 秒后退回桌面。可选每批 2–6 条、1–180 分钟的预设间隔、仅桌面、短暂浮现或始终置顶。拖动词名保存摆放位置，菜单栏可以换批、唤出或暂停。关闭主窗口后照常轮换，退出应用后停止。
+- 贴纸、黑胶唱片、折扇、山水笺、星夜图和套色版画可单选、同批混搭或每批随机。回环箭头让词条下一批再来，书本打开原条，灯泡切换比喻。重逢时先想 7 秒，可提前揭晓。桌面展示只记录本机出现顺序，不会自动评分或把词条标为已读。
+- 换批优先满足「下批再见」，通常留一个位置给到期词或之前见过的词，其余优先抽最近没见过的词。重现间隔参考 1 小时、1 天、3 天、7 天。显示数量以非废纸篓、已到期的词条为限。偏好和最近 180 个词的出现记录按词库分开保存在本机。
 - 文章阅读集保留学习顺序；上方细条与正文底部可以前后跳转。
 - 词条先展示一句话解释与比喻；技术细节、比喻边界和来源可以展开。
 - 关联概念可直接跳转；“换我来说”保存自己的理解。
@@ -43,7 +50,13 @@ scripts/run.sh
 | ⌘ ⇧ R | 温故知新 |
 | ⌘ R | 刷新词库 |
 
-## Codex / Agent 使用
+## Codex 与 Claude Code
+
+两端可共用 [知间技能](skills/zhijian/SKILL.md)。在本机将 `skills/zhijian` 目录链接到 `~/.agents/skills/zhijian` 和 `~/.claude/skills/zhijian`。在「学习 → Agent 连接」切换客户端可复制各自的 MCP 连接命令。客户端已有连接时，新会话可加载更新后的工具。
+
+**什么值得收** 反复遇见、容易混淆、影响判断或理解主线离不开的概念。先说清下一次用在哪，再检查能否一句话解释，有无可验证的例子或边界，以及依据能否追溯。一次性术语、无实义缩写或只提到名字的内容可以跳过。普通问答只解释，用户要求收录时才写入。
+
+整理新词前先搜索，再调用只读 `assess_entry` 或 `scripts/zhijian assess --json -`。输入包括 entry、trigger、useCase 和 grounded，样例在技能中。返回 skip（跳过）、hold（待补证据或内容）、checkExisting（核对中英文、别名或废纸篓命中）或 candidate（待语义复核）。该步骤不能判断事实真伪，不会修改词库。保留手工创建与备份恢复的原有接口。
 
 CLI 和 MCP 都是正式数据入口，与桌面共用相同的数据规则。关闭窗口不影响工具操作。当前项目的 AGENTS.md 已提供操作说明，Codex 可以直接调用 CLI：
 
@@ -78,6 +91,7 @@ JSON
 
 ```sh
 codex mcp add zhijian -- "$PWD/scripts/zhijian" mcp
+claude mcp add --transport stdio --scope user zhijian -- "$PWD/scripts/zhijian" mcp
 ```
 
 该命令会向当前用户的 Codex 注册本地工具；执行后可用 `codex mcp get zhijian` 检查。下载安装版请优先使用应用内生成的命令，并先把应用放到固定安装位置。仓库也提供 `.codex/config.toml`，供支持并信任项目配置的客户端使用；项目配置是否加载，以客户端实际结果为准。CLI 与 MCP 的实际 stdio 连接均有独立进程验收。
@@ -104,11 +118,12 @@ JSON 备份文件在桌面端和 CLI 均逐条读写，不会把整库正文同�
 
 ## 构建与检查
 
-用户运行需要 macOS 14+，不需要 Swift 工具链。开发者从源码构建需要 Swift；当前构建机器是 macOS 26.4.1 / Apple M5 / Swift 6.3.2。发布包包含 arm64 与 x86_64 二进制，Intel 已完成交叉编译与架构检查，尚未做 Intel 实机验收。应用使用系统 SwiftUI/AppKit/SQLite，无第三方依赖与运行时下载。
+用户运行需要 macOS 14+，不需要 Swift 工具链。开发者从源码构建需要 Swift；当前构建机器是 macOS 26.4.1 / Apple M5 / Swift 6.3.2。发布包包含 arm64 与 x86_64 二进制，Intel 已完成交叉编译与架构检查，尚未做 Intel 实机验收。应用使用系统 SwiftUI、AppKit 和 SQLite。公式由 LaTeXSwiftUI 和 MathJaxSwift 在本地排版，资源与第三方许可随应用提供。源码构建首次需要 SwiftPM 获取锁定的依赖。
 
 ```sh
 scripts/build.sh
 .build/release/DictionaryChecks
+.build/release/MathRenderingChecks
 python3 scripts/verify.py
 scripts/zhijian benchmark --count 10000
 scripts/release.sh

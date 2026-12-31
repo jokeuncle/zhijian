@@ -26,7 +26,7 @@ final class MCPServer {
                     result = ["protocolVersion":supported.contains(requested) ? requested : "2025-11-25",
                               "capabilities":["tools":["listChanged":false]],
                               "serverInfo":["name":"zhijian","title":"知间概念词典","version":"1.0.0"],
-                              "instructions":"本地个人概念词典。先搜索避免重名；修改、删除、恢复或复习前读取词条 revision 并传 expected_revision。只更新用户要求的字段，保留 personalNote 和来源。delete_entry 为可恢复删除。批量导入原子执行，重复词名跳过，不覆盖既有内容。collection 保留文章顺序；comparison 不是同义词。"]
+                              "instructions":"知间个人概念词典。整理候选时先搜索，再用 assess_entry 检查复用理由、依据、例子和别名。只有用户要求收录时才写入。修改、删除、恢复或复习前先读当前 revision，传 expected_revision。只改指定字段，保留 personalNote 和来源。delete_entry 可恢复。批量导入逐条预检，按文章顺序组织阅读集，comparison 不是同义词。"]
                 case "ping": result = [:]
                 case "tools/list": result = ["tools":Self.tools]
                 case "tools/call":
@@ -62,6 +62,9 @@ final class MCPServer {
             if let status = a["mastery"] as? String { guard let m = Mastery(rawValue: status) else { throw LibraryError.invalid("未知的掌握状态。") }; q.mastery = m }
             return try output(store.list(q))
         case "get_entry": return try output(store.entry(id: string("id")))
+        case "assess_entry":
+            let proposal = try LibraryJSON.decoder().decode(EntryProposal.self, from: JSONSerialization.data(withJSONObject: a))
+            return try output(store.assess(proposal))
         case "create_entry":
             guard let raw = a["entry"] as? [String: Any] else { throw LibraryError.invalid("需要 entry 对象。") }
             let draft = try LibraryJSON.decoder().decode(EntryDraft.self, from: JSONSerialization.data(withJSONObject: raw))
@@ -122,7 +125,12 @@ final class MCPServer {
         return [
             tool("search_entries","搜索中文、英文、别名和解释；支持阅读集、收藏、复习和废纸篓过滤，分页返回摘要。",["query":text,"collection_id":text,"category":text,"mastery":["type":"string","enum":["new","learning","understood"]],"limit":["type":"integer","minimum":1,"maximum":200],"offset":["type":"integer","minimum":0],"favorites_only":["type":"boolean"],"trash_only":["type":"boolean"],"due_only":["type":"boolean"]],read:true),
             tool("get_entry","读取完整词条与当前 revision。",["id":text],required:["id"],read:true),
-            tool("create_entry","新增词条，拒绝重复词名；可加入指定阅读集。",["entry":schema(entryProperties,required:["title","summary"]),"collection_id":text],required:["entry"]),
+            tool("assess_entry","只读收录预检。trigger 选重复遇见 repeated、影响决策 decision、容易混淆 confusion、理解前提 prerequisite、明确指定 explicit 或仅提及 mention。useCase 写具体复用场景，grounded 表示有可靠依据。skip 跳过，hold 暂缓，checkExisting 核对已有词，candidate 需复核准确性和授权。",
+                 ["entry":schema(entryProperties,required:["title","summary"]),
+                  "trigger":["type":"string","enum":EntryProposal.Trigger.allCases.map(\.rawValue)],
+                  "useCase":text,"grounded":["type":"boolean"]],
+                 required:["entry","trigger","useCase","grounded"],read:true),
+            tool("create_entry","新增词条。整理新概念先用 assess_entry 检查质量和别名，可加入指定阅读集。",["entry":schema(entryProperties,required:["title","summary"]),"collection_id":text],required:["entry"]),
             tool("update_entry","仅修改 patch 中的字段；expected_revision 防止覆盖并发更新。",identity.merging(["patch":schema(patch)]) { _,new in new },required:["id","expected_revision","patch"]),
             tool("delete_entry","将词条移入可恢复的废纸篓。",identity,required:["id","expected_revision"]),
             tool("restore_entry","从废纸篓恢复词条。",identity,required:["id","expected_revision"]),

@@ -41,6 +41,7 @@ enum Commands {
     zhijian list [--query 文本] [--collection ID] [--limit 60] [--offset 0]
                  [--category 分类] [--status new|learning|understood] [--favorites] [--due] [--trash]
     zhijian get ID
+    zhijian assess --json 文件或-  （只读，传 entry、trigger、useCase、grounded）
     zhijian create --json 文件或- [--collection ID]
     zhijian update ID --revision N --json 文件或-
     zhijian delete|restore ID --revision N
@@ -76,6 +77,9 @@ enum Commands {
             if let value = a.options["status"] { guard let mastery = Mastery(rawValue: value) else { throw LibraryError.invalid("status 应为 new、learning 或 understood。") }; q.mastery = mastery }
             try emit(store.list(q))
         case "get": try emit(store.entry(id: a.required(1, name: "词条 ID")))
+        case "assess":
+            let proposal = try LibraryJSON.decoder().decode(EntryProposal.self, from: inputJSON(a))
+            try emit(store.assess(proposal))
         case "create":
             let draft = try LibraryJSON.decoder().decode(EntryDraft.self, from: inputJSON(a))
             try emit(store.create(draft, actor: actor, collectionID: a.options["collection"]))

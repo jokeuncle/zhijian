@@ -1,3 +1,4 @@
+import ReadingText
 import SwiftUI
 import DictionaryCore
 import AppKit
@@ -61,8 +62,8 @@ struct EntryDetailView:View {
                     }
                     HStack(alignment:.top,spacing:16) {
                         VStack(alignment:.leading,spacing:10) {
-                            Text(entry.title).font(Palette.title).lineSpacing(4).textSelection(.enabled)
-                            if !entry.content.english.isEmpty { Text(entry.content.english).font(.system(size:14)).foregroundStyle(Palette.secondary).textSelection(.enabled) }
+                            MathText(entry.title, font: NSFont(name:"Songti SC",size:36) ?? .systemFont(ofSize:36)).lineSpacing(4).textSelection(.enabled)
+                            if !entry.content.english.isEmpty { MathText(entry.content.english, font: .systemFont(ofSize:14)).foregroundStyle(Palette.secondary).textSelection(.enabled) }
                         }
                         Spacer(minLength:0)
                         if !model.isReadingMode {
@@ -70,22 +71,22 @@ struct EntryDetailView:View {
                         }
                     }.padding(.bottom,29)
 
-                    Text(entry.summary).font(.custom("Songti SC",size:25)).lineSpacing(8).foregroundStyle(Palette.accent).textSelection(.enabled).fixedSize(horizontal:false,vertical:true).padding(.bottom,30)
+                    MathText(entry.summary, font: NSFont(name:"Songti SC",size:25) ?? .systemFont(ofSize:25)).lineSpacing(8).foregroundStyle(Palette.accent).textSelection(.enabled).fixedSize(horizontal:false,vertical:true).padding(.bottom,30)
                     Rectangle().fill(Palette.rule).frame(height:1).padding(.bottom,29)
 
                     if !entry.content.analogy.isEmpty {
                         SectionTitle(title:"打个比方",symbol:"quote.bubble").padding(.bottom,13)
-                        Text(entry.content.analogy).readingText().padding(.bottom,29)
+                        MathText(entry.content.analogy).readingText().padding(.bottom,29)
                     }
 
                     if !entry.content.details.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || !entry.content.caveat.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
                     DisclosureGroup(isExpanded:$technicalExpanded) {
                         VStack(alignment:.leading,spacing:18) {
-                            if !entry.content.details.isEmpty { Text(entry.content.details).readingText() }
+                            if !entry.content.details.isEmpty { MathText(entry.content.details).readingText() }
                             if !entry.content.caveat.isEmpty {
                                 VStack(alignment:.leading,spacing:8) {
                                     Label("比喻的边界",systemImage:"scope").font(.system(size:12,weight:.medium)).foregroundStyle(Palette.rust)
-                                    Text(entry.content.caveat).font(.system(size:13)).lineSpacing(6).foregroundStyle(Palette.secondary).textSelection(.enabled)
+                                    MathText(entry.content.caveat, font: .systemFont(ofSize:13)).lineSpacing(6).foregroundStyle(Palette.secondary).textSelection(.enabled)
                                 }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(Palette.note,in:RoundedRectangle(cornerRadius:8))
                             }
                         }.padding(.top,15).padding(.bottom,5)
@@ -100,7 +101,7 @@ struct EntryDetailView:View {
                             ForEach(model.relatedEntries) { related in
                                 Button { model.navigateToRelated(related.id) } label: {
                                     HStack(spacing:7) {
-                                        Text(related.title).font(.system(size:12,weight:.medium)).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal:false,vertical:true)
+                                        MathText(related.title, font: .systemFont(ofSize:12,weight:.medium)).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal:false,vertical:true)
                                         Image(systemName:"arrow.up.right").font(.system(size:9))
                                     }.foregroundStyle(Palette.accent).padding(.horizontal,11).padding(.vertical,8)
                                         .background(Palette.index,in:RoundedRectangle(cornerRadius:6))
@@ -124,7 +125,7 @@ struct EntryDetailView:View {
                         VStack(alignment:.leading,spacing:10) {
                             Text(entry.content.sourceTitle.isEmpty ? "手动收录":entry.content.sourceTitle).font(.system(size:12,weight:.medium))
                             if !entry.content.sourceURL.isEmpty,let url=URL(string:entry.content.sourceURL) { Link("打开来源",destination:url).pointingHandCursor().font(.system(size:12)) }
-                            if !entry.content.sourceExcerpt.isEmpty { Text(entry.content.sourceExcerpt).font(.system(size:12)).lineSpacing(5).foregroundStyle(Palette.secondary).textSelection(.enabled) }
+                            if !entry.content.sourceExcerpt.isEmpty { MathText(entry.content.sourceExcerpt, font: .systemFont(ofSize:12)).lineSpacing(5).foregroundStyle(Palette.secondary).textSelection(.enabled) }
                             if ["用户提供的概念笔记","示例概念笔记"].contains(entry.content.sourceTitle) { Text("根据概念笔记整理的内置示例，补充了比喻边界；尚未关联文章原文。").font(.system(size:10)).foregroundStyle(Palette.secondary) }
                         }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,12)
                     } label:{ Label("来自哪里",systemImage:"link").font(.system(size:12)).foregroundStyle(Palette.secondary) }
@@ -178,7 +179,7 @@ struct EntryDetailView:View {
                         if hasNoteConflict {
                             VStack(alignment:.leading,spacing:10) {
                                 Text("词条中的理解已被更新，你的草稿仍保留在这里。").font(.system(size:12)).foregroundStyle(Palette.rust)
-                                DisclosureGroup("查看最新理解") { Text(entry.content.personalNote.isEmpty ? "最新版本没有个人笔记。":entry.content.personalNote).font(.system(size:13)).lineSpacing(5).textSelection(.enabled).padding(.top,8) }.font(.system(size:12))
+                                DisclosureGroup("查看最新理解") { MathText(entry.content.personalNote.isEmpty ? "最新版本没有个人笔记。":entry.content.personalNote, font: .systemFont(ofSize:13)).lineSpacing(5).textSelection(.enabled).padding(.top,8) }.font(.system(size:12))
                                 HStack {
                                     Button("使用最新理解") { model.noteDrafts.removeValue(forKey:entry.id); resetNote() }.pointingHandCursor()
                                     Button("保留我的草稿") { baseline=entry.content.personalNote; noteRevision=entry.revision; cacheDraft() }.pointingHandCursor().help("核对后再次保存，将把你的草稿写入最新版本")

@@ -8,6 +8,8 @@ Prefer codebase-memory-mcp: search_graph, trace_path, get_code_snippet, query_gr
 
 ## Maintaining the user's dictionary
 
+Follow `skills/zhijian/SKILL.md` for curation. Search first and run read-only `assess_entry` or `scripts/zhijian assess --json -` for each proposed new concept. Keep only reusable concepts with a grounded explanation, a concrete example or boundary, and identifiable source context. A candidate verdict still needs semantic review. Answer ordinary questions without adding records. Do not apply new-entry selection to an explicit request to restore a backup.
+
 Use the local CLI or the zhijian MCP tools. These work independently of the app window and share its SQLite library. Never modify SQLite rows or files directly: that bypasses history, relation checks, the search index and optimistic revisions.
 
 ```sh

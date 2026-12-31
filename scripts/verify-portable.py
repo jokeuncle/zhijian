@@ -9,6 +9,12 @@ import tempfile
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 APP=ROOT/"build/知间.app"
+resources=APP/"Contents/Resources"
+runtime=resources/"MathJaxSwift_MathJaxSwift.bundle/mjn/dist"
+for fmt in ("svg","speech","mml","chtml"):
+    assert (runtime/f"{fmt}.bundle.js").stat().st_size > 0,fmt
+assert (resources/"ThirdPartyNotices.txt").stat().st_size > 0
+assert not APP.is_symlink(), "Build output must not link to the installed application"
 for source in (ROOT/"Sources").rglob("*.swift"):
     assert "/Users/" not in source.read_text() and "/home/" not in source.read_text(),source
 assert "/Users/" not in (ROOT/".codex/config.toml").read_text()

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct Workspace: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openWindow) private var openWindow
     var body: some View {
         Group {
             if model.isReadingMode {
@@ -19,6 +20,18 @@ struct Workspace: View {
             if let message = model.toast {
                 Label(message,systemImage:"checkmark").font(.system(size:13)).padding(.horizontal,18).padding(.vertical,12)
                     .background(Palette.ink,in:Capsule()).foregroundStyle(Palette.paper).padding(.bottom,22).allowsHitTesting(false)
+            }
+        }
+        .onAppear {
+            model.desktopWords.openReader = { [weak model, openWindow] id in
+                NSApp.activate(ignoringOtherApps: true)
+                if let reader = NSApp.windows.first(where: { $0.title == "知间" && ($0.isVisible || $0.isMiniaturized) }) {
+                    if reader.isMiniaturized { reader.deminiaturize(nil) }
+                    reader.makeKeyAndOrderFront(nil)
+                } else {
+                    openWindow(id: "library")
+                }
+                model?.openDesktopWord(id)
             }
         }
         .task { await model.bootstrap(); await model.pollForExternalChanges() }

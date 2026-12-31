@@ -1,3 +1,4 @@
+import ReadingText
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
@@ -143,20 +144,33 @@ struct AgentConnectionView:View {
         if FileManager.default.isExecutableFile(atPath:bundled) { return bundled }
         return URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("zhijian").path
     }
-    private var command:String { "codex mcp add zhijian -- '" + binary.replacingOccurrences(of:"'",with:"'\\''") + "' mcp" }
+    @State private var usesClaude = false
+    private var command: String {
+        let client = usesClaude ? "claude mcp add --transport stdio --scope user" : "codex mcp add"
+        return client + " zhijian -- '" + binary.replacingOccurrences(of:"'",with:"'\\''") + "' mcp"
+    }
     var body:some View {
         VStack(alignment:.leading,spacing:22) {
             HStack { Image(systemName:"terminal").font(.system(size:25,weight:.light)).foregroundStyle(Palette.accent); Spacer(); Button("完成") { dismiss() }.keyboardShortcut(.cancelAction).pointingHandCursor() }
             Text("你的词典，Agent 也能读写。").font(Palette.heading)
-            Text("通过本地 MCP 接入 Codex。桌面和 Agent 使用同一份词库；关闭窗口后，工具仍可独立运行。").font(.system(size:14)).lineSpacing(6)
+            Text("Codex 和 Claude Code 可以通过 MCP 使用本机词库。关闭知间窗口后，工具仍可独立运行。").font(.system(size:14)).lineSpacing(6)
             VStack(alignment:.leading,spacing:12) {
-                Text("在终端运行一次，连接 Codex").font(.system(size:12,weight:.medium))
+                HStack {
+                    Text("首次连接时在终端运行").font(.system(size:12,weight:.medium))
+                    Spacer()
+                    Picker("客户端", selection: $usesClaude) {
+                        Text("Codex").tag(false)
+                        Text("Claude Code").tag(true)
+                    }.pickerStyle(.segmented).labelsHidden().frame(width:200)
+                }
                 Text(command).font(.system(size:11,design:.monospaced)).textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
                 Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(command,forType:.string); model.notify("已复制连接命令") } label:{Label("复制连接命令",systemImage:"doc.on.doc")}.controlSize(.small).pointingHandCursor()
             }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background(Palette.note,in:RoundedRectangle(cornerRadius:8))
             VStack(alignment:.leading,spacing:13) {
-                Text("然后，直接这样说").font(.system(size:12,weight:.medium))
-                Text("“把这篇文章里的概念整理进知间，保留阅读顺序。”\n\n“找出我还没理解的模型结构概念。”\n\n“把秩一编辑解释得更直白，保留我的笔记。”").font(.system(size:13)).lineSpacing(5).foregroundStyle(Palette.secondary)
+                Text("什么值得收进知间？").font(.system(size:14,weight:.semibold))
+                Text("反复遇见、容易混淆、影响判断，或读懂主线离不开的概念。先查中英文和别名，再用一句话解释，附真实出处和例子或边界。缺证据就暂缓，只有名词就跳过。")
+                    .font(.system(size:13)).lineSpacing(5).foregroundStyle(Palette.secondary)
+                Text("“筛出这篇文章里值得复用的概念，先给我候选和理由，暂不写入。”").font(.system(size:13)).foregroundStyle(Palette.accent)
             }
             Divider()
             HStack(alignment:.top,spacing:10) {
@@ -166,7 +180,7 @@ struct AgentConnectionView:View {
                     Text(model.store?.path ?? DictionaryStore.defaultPath).font(.system(size:10,design:.monospaced)).foregroundStyle(Palette.secondary).textSelection(.enabled)
                 }
             }
-            Text("修改有版本记录，删除可以恢复。连接命令按应用的实际位置生成；把应用移到其他目录后，可重新复制命令连接。").font(.system(size:11)).lineSpacing(5).foregroundStyle(Palette.secondary)
+            Text("修改有版本记录，删除可以恢复。应用移到其他目录后，可重新复制连接命令。").font(.system(size:11)).lineSpacing(5).foregroundStyle(Palette.secondary)
             Link("查看 Codex MCP 官方文档",destination:URL(string:"https://learn.chatgpt.com/docs/extend/mcp")!).pointingHandCursor().font(.system(size:11))
         }.padding(30).frame(width:620).background(Palette.paper).foregroundStyle(Palette.ink).tint(Palette.accent)
     }
@@ -192,7 +206,7 @@ struct HistoryView:View {
                                     Spacer()
                                     Text(record.actor == "mcp" ? "Agent":record.actor).font(.system(size:10)).foregroundStyle(Palette.secondary)
                                 }
-                                Text(record.snapshot.summary).font(.system(size:13)).lineSpacing(5).textSelection(.enabled)
+                                MathText(record.snapshot.summary, font: .systemFont(ofSize:13)).lineSpacing(5).textSelection(.enabled)
                                 HStack {
                                     Text(record.timestamp.formatted(date:.abbreviated,time:.shortened)).font(.system(size:10)).foregroundStyle(Palette.secondary)
                                     Spacer()
